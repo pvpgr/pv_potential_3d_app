@@ -31,6 +31,8 @@ public:
     const std::vector<Point3>& groundPoints() const;
     // Returns the LiDAR points of the roof inside the outline, from which the roof is rebuilt.
     const std::vector<Point3>& roofPoints() const;
+    // Calculates and returns base ground height of the building based on the avarage of the ground points
+    const double calculateBaseGroundHeight(std::vector<Point3> groundPoints) const;
 
 private:
     std::string id_;
