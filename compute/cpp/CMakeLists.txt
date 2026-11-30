@@ -32,6 +32,7 @@ add_executable(pvcompute
     src/data_structure/input_data.cpp
     src/data_structure/pvgis_table.cpp
     src/input_json_reader/input_parser.cpp
+    src/output_json_writer/output_writer.cpp
 )
 target_include_directories(pvcompute PRIVATE src)
 target_link_libraries(pvcompute PRIVATE nlohmann_json::nlohmann_json)

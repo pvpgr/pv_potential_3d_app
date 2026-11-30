@@ -1,26 +1,28 @@
-// Start of the C++ part: takes the path of input.json from the command line and reads the file.
+// Start of the C++ part: reads input.json and writes output.json, both given on the command line.
 //
-// For now the program only reads input.json (the PVGIS table and the buildings); the calculation steps
-// and writing output.json will be added here one by one. Run from compute/cpp:
-//   build\pvcompute.exe ..\examples\input.json
-// It prints nothing when the file was read. When something is wrong (no argument, no file, a missing field)
-// it prints the reason and ends with exit code 1.
+// For now every building in output.json gets its ID and ground height, with an empty roof and zero energy;
+// the roof and solar steps will be added here one by one. Run from compute/cpp:
+//   build\pvcompute.exe ..\examples\input.json output.json
+// It prints nothing when it succeeds. When something is wrong (wrong arguments, no input file, a missing
+// field, output.json cannot be written) it prints the reason and ends with exit code 1.
 //
-// Design doc: 2.1 (C++ reads the input.json written by Python); 2.5 (the C++ part).
+// Design doc: 2.1 (C++ reads input.json and writes output.json); 2.5 (the C++ part).
 
 #include <exception>
 #include <iostream>
 
 #include "input_json_reader/input_parser.hpp"
+#include "output_json_writer/output_writer.hpp"
 
-// Reads the input.json given as the only argument; returns 0 when it was read, 1 with the reason on stderr when not.
+// Reads the input.json given as the first argument and writes output.json to the second; returns 0 on success, 1 with the reason on stderr when not.
 int main(int argc, char* argv[]) {
-    if (argc != 2) {
-        std::cerr << "usage: pvcompute <input.json>\n";
+    if (argc != 3) {
+        std::cerr << "usage: pvcompute <input.json> <output.json>\n";
         return 1;
     }
     try {
-        pvcompute::InputParser(argv[1]).parse();
+        const pvcompute::InputData input = pvcompute::InputParser(argv[1]).parse();
+        pvcompute::OutputWriter(argv[2]).write(input.buildings());
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << "\n";
         return 1;
