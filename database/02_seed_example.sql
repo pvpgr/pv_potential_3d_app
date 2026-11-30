@@ -1,0 +1,32 @@
+-- WYŁĄCZNIE PRZYKŁADOWE DANE TESTOWE: pomiń/usuń na produkcji po uruchomieniu
+-- właściwego modułu obliczeniowego (Python + C++).
+
+INSERT INTO building (id, footprint, z_ground, pv_energy)
+VALUES (
+    '00000000-0000-4000-8000-000000000001',
+    ST_GeomFromText(
+        'POLYGON((465700.00 729120.00, 465712.00 729120.00, 465712.00 729129.00, 465700.00 729129.00, 465700.00 729120.00))',
+        2180
+    ),
+    132.40,
+    20363.00
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO roof_vertex (building_id, vertex_no, x, y, z)
+VALUES
+    ('00000000-0000-4000-8000-000000000001', 0, 465700.00, 729120.00, 135.40),
+    ('00000000-0000-4000-8000-000000000001', 1, 465712.00, 729120.00, 135.40),
+    ('00000000-0000-4000-8000-000000000001', 2, 465712.00, 729129.00, 135.40),
+    ('00000000-0000-4000-8000-000000000001', 3, 465700.00, 729129.00, 135.40),
+    ('00000000-0000-4000-8000-000000000001', 4, 465700.00, 729124.50, 138.55),
+    ('00000000-0000-4000-8000-000000000001', 5, 465712.00, 729124.50, 138.55)
+ON CONFLICT (building_id, vertex_no) DO NOTHING;
+
+INSERT INTO roof_face (
+    building_id, face_no, vertex_nos, area, slope, azimuth, irradiation, energy
+)
+VALUES
+    ('00000000-0000-4000-8000-000000000001', 0, ARRAY[0, 1, 5, 4], 65.90, 35.00, 180.00, 1245.00, 13575.00),
+    ('00000000-0000-4000-8000-000000000001', 1, ARRAY[4, 5, 2, 3], 65.90, 35.00, 0.00, 635.00, 6788.00)
+ON CONFLICT (building_id, face_no) DO NOTHING;
