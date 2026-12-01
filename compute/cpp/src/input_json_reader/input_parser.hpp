@@ -2,7 +2,7 @@
 //
 // This is the only class that knows the field names of input.json; the rest of the program works on
 // InputData, PvgisTable and Building. The whole file is read at once, because the design doc keeps the
-// table and all buildings in one file. pvgis.lat and pvgis.lon are not read, because no calculation step
+// table and all buildings in one file. pvgis.lat and pvgis.lon are not read, because no calculation
 // needs them. A missing field or a value of the wrong type stops the program with the nlohmann/json error,
 // which names that field.
 //
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "data_structure/input_data.hpp"
+#include "data_structure/data_structures.hpp"
 
 namespace pvcompute {
 

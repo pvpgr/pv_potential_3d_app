@@ -1,9 +1,11 @@
 // Writes output.json, which Python later saves to the database: one entry per building with its results.
 //
-// It gathers the results of every building itself (for now the ground height from the Building class)
-// and writes them with the field names and in the order of the design doc: id, z_ground, roof
-// (vertices, faces, pv) and pv_energy. Until the roof steps are added, every building is written with an
-// empty roof and zero energy, the same way the design doc writes a building without roof points.
+// It gathers the results of every building itself and writes them with the field names and in the order
+// of the design doc: id, z_ground, roof (vertices, faces, pv) and pv_energy. For now it writes only the
+// ground height from the Building class. Later it also takes the roof from RoofReconstructor and counts the
+// energy of every roof face from its area, the panel power and the PVGIS table. Until the roof is
+// calculated, every building is written with an empty roof and zero energy, the same way the design doc
+// writes a building without roof points.
 // The file is written only after all buildings are ready, so a failure never leaves half a file.
 //
 // Design doc: 2.3 (output.json fields); 2.4 (nlohmann/json); 2.5 (building without roof points).
@@ -15,7 +17,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-#include "data_structure/building.hpp"
+#include "data_structure/data_structures.hpp"
 
 namespace pvcompute {
 

@@ -1,12 +1,18 @@
 // Start of the C++ part: reads input.json and writes output.json, both given on the command line.
 //
-// For now every building in output.json gets its ID and ground height, with an empty roof and zero energy;
-// the roof and solar steps will be added here one by one. Run from compute/cpp:
-//   build\pvcompute.exe ..\examples\input.json output.json
+// For now every building in output.json gets its ID and ground height, with an empty roof and zero energy.
+// The roof and the solar potential are added one by one in OutputWriter, which gathers the results.
+//
+// The data files are not in git: every area has its own folder compute/data/<area>/ with the input.json
+// written by Python and the output.json written by this program next to it. The paths are arguments and
+// not fixed in the code, because on the server the data lies in another place. Run from compute
+// (the folder of output.json must already exist):
+//   cpp\build\pvcompute.exe data\osowa\input.json data\osowa\output.json
 // It prints nothing when it succeeds. When something is wrong (wrong arguments, no input file, a missing
 // field, output.json cannot be written) it prints the reason and ends with exit code 1.
 //
-// Design doc: 2.1 (C++ reads input.json and writes output.json); 2.5 (the C++ part).
+// Design doc: 2.1 (C++ reads input.json and writes output.json); 2.5 (the C++ part); 5.2 (input.json and
+// output.json lie on the disk, not in the code).
 
 #include <exception>
 #include <iostream>
