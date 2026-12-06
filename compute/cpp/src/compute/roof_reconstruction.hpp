@@ -5,18 +5,35 @@
 // detects the flat surfaces (planes) of the roof and finds the lines where neighbouring planes meet (the
 // roof edges such as the ridge). Then it divides the outline along these lines into parts with their planes
 // and at the end lifts the corners of every part to the height of its plane. The classes in this file
-// follow that order. RoofPlaneDetector detects the planes. FootprintDivider divides
-// the outline. RoofReconstructor runs the whole work and does the shorter parts itself.
+// follow that order. PointNeighbours finds the close points that both removing the outliers and detecting
+// the planes need. RoofPlaneDetector detects the planes. FootprintDivider divides the outline.
+// RoofReconstructor runs the whole work and does the shorter parts itself.
 //
 // Design doc: 2.5 (roof reconstruction); 2.4 (flat roof when no planes are found).
 
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 #include "data_structure/data_structures.hpp"
 
 namespace pvcompute {
+
+// The neighbours of every point of a list: the other points closer to it in space than the given radius.
+// They are found once for the whole list by sorting the points by x and comparing each point only with
+// the points after it whose x differs by less than the radius.
+class PointNeighbours {
+public:
+    // Finds the neighbours of every point of the list within the radius in metres.
+    PointNeighbours(const std::vector<Point3>& points, double radius);
+
+    // Returns the positions in the list of the neighbours of the point at the given position.
+    const std::vector<std::size_t>& of(std::size_t point) const;
+
+private:
+    std::vector<std::vector<std::size_t>> neighbours_;
+};
 
 // One flat surface of the roof: its plane and the LiDAR points lying on it.
 struct RoofPlane {
@@ -26,15 +43,37 @@ struct RoofPlane {
 
 // Detector of the flat surfaces (planes) of a roof: groups the LiDAR points of one roof into flat surfaces,
 // one surface for every roof face (for example the two sides of a gable roof). It gets the roof points with
-// the outliers already removed. It gives back every flat surface it found as a plane together with the
-// points lying on it, and points that do not fit any surface are left out. The design doc does not say how
-// to find the surfaces. The method and its limits (how far a point may lie from its plane, how many points
-// a surface needs) are chosen when the detector is written. When no surface is found the list is empty and
-// the building gets a flat roof.
+// the outliers already removed. The design doc does not say how to find the surfaces, so they are grown from
+// the flattest places of the roof. For every point a small plane is fitted to it and its neighbours, and the
+// average distance of these points from the small plane tells how flat the place is. Starting from the
+// flattest place not used yet, a surface takes in neighbouring points as long as they lie close to its
+// plane. Its plane is fitted again each time the surface doubles. Across a ridge or a valley the roof bends
+// away from the plane, so the surface stops there. Surfaces with too few points (chimneys, edges of dormers,
+// noise) are dropped, and their points are left out. No random numbers are used, so the same input always
+// gives the same planes. When no surface is found the list is empty and the building gets a flat roof.
 class RoofPlaneDetector {
 public:
     // Groups the roof points into flat surfaces and returns each with its plane and points; empty when there is none.
     std::vector<RoofPlane> detect(const std::vector<Point3>& roofPoints) const;
+
+private:
+    // A place where a surface can start growing: the point, the small plane around it and how far its neighbours lie from that plane on average (0 = perfectly flat).
+    struct StartPlace {
+        std::size_t point;
+        Plane localPlane;
+        double roughness;
+    };
+
+    // Returns the places where a surface can start, the flattest first; points with too few neighbours for a small plane are left out.
+    static std::vector<StartPlace> startPlacesFlattestFirst(const std::vector<Point3>& points,
+                                                            const PointNeighbours& neighbours);
+    // Grows a surface from the start place over the points not used yet, marks its points as used and returns them.
+    static std::vector<Point3> growSurface(const StartPlace& start, const std::vector<Point3>& points,
+                                           const PointNeighbours& neighbours, std::vector<bool>& used);
+
+    static constexpr double NEIGHBOUR_RADIUS = 0.75;
+    static constexpr double MAX_DISTANCE_FROM_PLANE = 0.15;
+    static constexpr std::size_t MIN_SURFACE_POINTS = 30;
 };
 
 // One part of the building outline together with the plane of the roof above it.
@@ -73,7 +112,7 @@ public:
     Roof reconstruct(const Building& building) const;
 
 private:
-    // Returns the roof points without the outliers that do not belong to the roof, such as antennas, branches or single wrong points.
+    // Returns the roof points without the outliers, in their order: a point stays only when enough other roof points lie close to it, so lone points (birds, wires, single wrong hits above or below the roof) are dropped.
     static std::vector<Point3> removeOutliers(const std::vector<Point3>& roofPoints);
     // Returns the lines on the map where neighbouring roof planes meet, i.e. the roof edges such as the ridge.
     static std::vector<Line> intersectionLines(const std::vector<RoofPlane>& planes);
@@ -81,6 +120,9 @@ private:
     static RoofPlane flatRoofPlane(const std::vector<Point3>& roofPoints);
     // Lifts the corners of every part to the height of its plane and returns the roof made of these corners and faces.
     static Roof buildRoof(const std::vector<RoofPart>& parts);
+
+    static constexpr double OUTLIER_NEIGHBOUR_RADIUS = 1.0;
+    static constexpr std::size_t OUTLIER_MIN_NEIGHBOURS = 3;
 
     RoofPlaneDetector planeDetector_;
     FootprintDivider footprintDivider_;

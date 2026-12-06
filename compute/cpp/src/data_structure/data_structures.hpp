@@ -134,7 +134,7 @@ public:
     // Creates the plane z = a*x + b*y + c.
     Plane(double a, double b, double c);
 
-    // Returns the plane that fits the points best, or nothing when there are fewer than 3 points or they lie on one line.
+    // Returns the plane whose heights fit the heights of the points best (least squares), or nothing when there are fewer than 3 points or they lie on one line.
     static std::optional<Plane> fittedTo(const std::vector<Point3>& points);
 
     // Returns the height of the plane above the place.
@@ -145,6 +145,8 @@ public:
     std::optional<Line> intersectionWith(const Plane& other) const;
 
 private:
+    static constexpr double ON_ONE_LINE_TOLERANCE = 1e-9;
+
     double a_;
     double b_;
     double c_;

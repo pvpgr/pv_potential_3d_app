@@ -1,11 +1,14 @@
 // The methods of the data classes from data_structures.hpp, in the same order as there. Building,
-// PvgisTable and InputData keep the data given to their constructors and hand it out. The methods of
-// Line, Plane and Roof are not written yet; they come together with the roof calculations.
+// PvgisTable and InputData keep the data given to their constructors and hand it out. Plane can already
+// be fitted to points, give its height and its distance to a point. Fitting first subtracts the average
+// point, so the large EPSG:2180 coordinates do not spoil the precision. The line where two planes meet and
+// the methods of Line and Roof are not written yet; they come with the next parts of the roof work.
 //
 // Design doc: 2.3 (input.json and output.json); 2.5 (the roof).
 
 #include "data_structure/data_structures.hpp"
 
+#include <cmath>
 #include <utility>
 
 namespace pvcompute {
@@ -77,6 +80,57 @@ const PvgisTable& InputData::pvgisTable() const {
 
 const std::vector<Building>& InputData::buildings() const {
     return buildings_;
+}
+
+Plane::Plane(double a, double b, double c) : a_(a), b_(b), c_(c) {}
+
+std::optional<Plane> Plane::fittedTo(const std::vector<Point3>& points) {
+    if (points.size() < 3) {
+        return std::nullopt;
+    }
+    const double count = static_cast<double>(points.size());
+    double meanX = 0.0;
+    double meanY = 0.0;
+    double meanZ = 0.0;
+    for (const Point3& point : points) {
+        meanX += point.x;
+        meanY += point.y;
+        meanZ += point.z;
+    }
+    meanX /= count;
+    meanY /= count;
+    meanZ /= count;
+
+    double xx = 0.0;
+    double xy = 0.0;
+    double yy = 0.0;
+    double xz = 0.0;
+    double yz = 0.0;
+    for (const Point3& point : points) {
+        const double dx = point.x - meanX;
+        const double dy = point.y - meanY;
+        const double dz = point.z - meanZ;
+        xx += dx * dx;
+        xy += dx * dy;
+        yy += dy * dy;
+        xz += dx * dz;
+        yz += dy * dz;
+    }
+    const double determinant = xx * yy - xy * xy;
+    if (determinant <= ON_ONE_LINE_TOLERANCE * xx * yy) {
+        return std::nullopt;
+    }
+    const double a = (xz * yy - yz * xy) / determinant;
+    const double b = (yz * xx - xz * xy) / determinant;
+    return Plane(a, b, meanZ - a * meanX - b * meanY);
+}
+
+double Plane::heightAt(const Point2& place) const {
+    return a_ * place.x + b_ * place.y + c_;
+}
+
+double Plane::distanceTo(const Point3& point) const {
+    return std::abs(point.z - heightAt({point.x, point.y})) / std::sqrt(1.0 + a_ * a_ + b_ * b_);
 }
 
 }  // namespace pvcompute
