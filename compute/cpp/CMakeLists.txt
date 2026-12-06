@@ -9,7 +9,7 @@
 #   cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_CXX_COMPILER=g++
 #   cmake --build build
 # Every new .cpp file has to be added to the list below. Includes of our own headers are written as paths
-# from src/, e.g. "data_structure/building.hpp". build/compile_commands.json tells the editor how the
+# from src/, e.g. "data_structure/data_structures.hpp". build/compile_commands.json tells the editor how the
 # files are compiled, so it finds the headers too.
 #
 # Design doc: 2.2 (works on Windows and Linux); 2.4 (nlohmann/json).
@@ -28,10 +28,10 @@ find_package(nlohmann_json 3 REQUIRED)
 
 add_executable(pvcompute
     src/main.cpp
-    src/data_structure/building.cpp
-    src/data_structure/input_data.cpp
-    src/data_structure/pvgis_table.cpp
+    src/data_structure/data_structures.cpp
     src/input_json_reader/input_parser.cpp
+    src/output_json_writer/output_writer.cpp
+    src/compute/roof_reconstruction.cpp
 )
 target_include_directories(pvcompute PRIVATE src)
 target_link_libraries(pvcompute PRIVATE nlohmann_json::nlohmann_json)
